@@ -173,6 +173,8 @@ try:
     csv = export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
     assert len(csv.read_text(encoding='utf-8-sig').splitlines()) > 2
     print('Native CSV saved.', flush=True)
+    qty = button(root, '^حاسبة الكميات$', 'Window')
+    activate(qty, '^إغلاق$')
     activate(root, '^المشروع$')
     activate(root, 'استيراد مشروع')
     print('Opening exported JSON from the Windows file picker.', flush=True)
