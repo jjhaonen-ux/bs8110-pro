@@ -15,3 +15,4 @@ release-win/
 /desktop-tauri/__pycache__/
 /dist-tauri/
 /tauri-test/
+/desktop-tauri/src-tauri/gen/

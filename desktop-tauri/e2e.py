@@ -7,7 +7,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
+from PIL import ImageGrab
 from playwright.sync_api import sync_playwright
 from pywinauto import Desktop
 
@@ -17,25 +18,40 @@ visuals = work / 'visuals'
 visuals.mkdir(parents=True, exist_ok=True)
 endpoint = 'http://127.0.0.1:9335'
 app = 'http://tauri.localhost/'
-env = os.environ | {'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': '--remote-debugging-port=9335 --remote-debugging-address=127.0.0.1 --use-angle=swiftshader --enable-unsafe-swiftshader'}
+env = os.environ | {
+    'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': '--remote-debugging-port=9335 --use-angle=swiftshader --enable-unsafe-swiftshader',
+    'WEBVIEW2_USER_DATA_FOLDER': str(work / 'webview2-profile'),
+    'NO_PROXY': '127.0.0.1,localhost',
+}
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def start(playwright):
     process = subprocess.Popen([str(exe)], env=env)
-    for _ in range(120):
+    last = None
+    for attempt in range(80):
         try:
-            with urllib.request.urlopen(endpoint + '/json/list', timeout=1) as r:
-                if any(t.get('url', '').startswith(app) for t in json.load(r)):
-                    browser = playwright.chromium.connect_over_cdp(endpoint)
+            with opener.open(endpoint + '/json/list', timeout=0.5) as response:
+                targets = json.load(response)
+                last = [(t.get('type'), t.get('url')) for t in targets]
+                if any((url or '').startswith(app) for _, url in last):
+                    browser = playwright.chromium.connect_over_cdp(endpoint, timeout=8000)
                     page = next(p for c in browser.contexts for p in c.pages if p.url.startswith(app))
+                    print('WebView2 target:', page.url, flush=True)
                     return process, page
-        except OSError:
-            pass
+        except (OSError, ValueError) as exc:
+            last = str(exc)
+        if attempt == 0 or attempt % 10 == 9:
+            print('WebView2 startup:', last, flush=True)
         if process.poll() is not None:
             raise RuntimeError(f'App exited {process.returncode}')
         time.sleep(0.5)
-    process.kill()
-    raise RuntimeError('WebView2 did not start')
+    print('Window titles:', [w.window_text() for w in Desktop(backend='win32').windows() if w.window_text()], flush=True)
+    try:
+        ImageGrab.grab().save(visuals / 'startup-failure.png')
+    finally:
+        process.kill()
+    raise RuntimeError(f'No app WebView2 target. Last result: {last}')
 
 
 def stop(process, page):

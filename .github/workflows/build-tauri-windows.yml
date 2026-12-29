@@ -27,6 +27,12 @@ jobs:
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node desktop-tauri/build.mjs
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop-tauri/src-tauri/target
+          key: tauri-windows-x64-rust101-${{ hashFiles('desktop-tauri/src-tauri/Cargo.lock') }}
       - name: Build x64 EXE and NSIS setup
         working-directory: desktop-tauri
         run: |
@@ -45,9 +51,30 @@ jobs:
           $hash = (Get-FileHash dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  BS8110-Pro-Tauri-Setup-1.0.0.exe" | Set-Content -Encoding ascii dist-tauri/SHA256SUMS.txt
           if ($exe[0].Length -gt 18000000) { throw 'Installer exceeds attachment transfer budget' }
-      - name: Offline-mode installer and smoke check on Windows
+      - name: Provision the runner's WebView2 dependency if absent
         run: |
-          python -m pip install 'playwright>=1.52,<2' 'pywinauto==0.6.9' 'pymupdf>=1.26,<2'
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          function Get-Runtime {
+            @("HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id", "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id") | ForEach-Object {
+              if (Test-Path $_) { (Get-ItemProperty $_).pv }
+            } | Where-Object { $_ -and $_ -ne '0.0.0.0' }
+          }
+          $versions = @(Get-Runtime)
+          if (!$versions.Count) {
+            Write-Host 'No Evergreen Runtime in registry: install the Microsoft prerequisite on this CI runner only.'
+            $file = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/?LinkId=2124703' -OutFile $file
+            $sig = Get-AuthenticodeSignature $file
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Invalid WebView2 bootstrapper signature' }
+            $p = Start-Process $file -ArgumentList '/silent','/install' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "WebView2 install returned $($p.ExitCode)" }
+            $versions = @(Get-Runtime)
+            if (!$versions.Count) { throw 'Evergreen Runtime did not register' }
+          }
+          Write-Host "CI Evergreen Runtime: $versions"
+      - name: Silent install and app smoke check on Windows
+        run: |
+          python -m pip install 'playwright>=1.52,<2' 'pywinauto==0.6.9' 'pymupdf>=1.26,<2' 'Pillow>=11,<13'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $p = Start-Process -FilePath (Resolve-Path dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe) -ArgumentList '/S','/D=C:\bs8110-tauri-test' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or -not (Test-Path C:\bs8110-tauri-test\bs8110-pro-tauri.exe)) { throw 'Installer failed' }
