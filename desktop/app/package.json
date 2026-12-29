@@ -1,0 +1,1 @@
+{ "name": "bs8110-pro-desktop", "productName": "BS8110 Pro", "version": "1.0.0", "description": "BS8110 Pro offline structural design", "author": "BS8110 Pro", "private": true, "main": "main.cjs" }

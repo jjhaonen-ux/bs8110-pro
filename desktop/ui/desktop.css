@@ -1,0 +1,138 @@
+/* Desktop layer. "Site drawing" language: graphite rail, concrete-grey sheet,
+   yellow marking paint for the one thing that is selected or primary, and a
+   drawing title block along the bottom. Screen only; printed pages are untouched. */
+@media screen{
+:root{
+  --editionH:48px; --navH:0px; --rail:196px; --tb:34px; --panelW:400px;
+  --mark:#f2c312; --markInk:#1b1a12; --railBg:#22282b; --railInk:#e9ecea; --railMuted:#a3aeb0; --railRule:#3a4346;
+  --radius-sm:4px; --radius-md:6px; --radius-lg:8px;
+  --font:"Bahnschrift",StructuraArabic,"Segoe UI",Tahoma,sans-serif;
+  --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+}
+:root,:root[data-theme=light]{
+  --graph:#d9ddd9; --paper:#eceeea; --surface:#fbfcfa; --subtle:#e2e6e2; --header:#171c1e; --headerText:#f2f4f2; --headerMuted:#aab4b5; --headerRule:#171c1e;
+  --ink:#171c1e; --muted:#48545a; --rule:#bfc6c2; --ruleLight:#d9ded9;
+  --accent:#0d5c6b; --accentHover:#0a4a56; --accentSoft:#d7eaed; --accentBorder:#79adb8; --accentText:#0a4f5c; --accentGlow:transparent; --focus:#0d5c6b;
+  --canvas:#e3e7e3; --glassBg:rgba(251,252,250,.9);
+}
+:root[data-theme=dark]{
+  --graph:#0f1213; --paper:#161a1c; --surface:#1e2326; --subtle:#272d30; --header:#0c0e0f; --headerText:#eef1ef; --headerMuted:#9fabac; --headerRule:#2b3235;
+  --ink:#e8ecea; --muted:#a8b3b4; --rule:#3b4447; --ruleLight:#2b3235;
+  --accent:#12707f; --accentHover:#0f606d; --accentSoft:#12353c; --accentBorder:#2b6b76; --accentText:#85d4e2; --accentGlow:transparent; --focus:#85d4e2;
+  --canvas:#121517; --glassBg:rgba(30,35,38,.9);
+  --railBg:#1a1e20; --railRule:#2f373a;
+}
+button,select{transition:background-color .12s,border-color .12s}
+:where(button):hover:not(:disabled){filter:brightness(.97)}
+[data-theme=dark] :where(button):hover:not(:disabled){filter:brightness(1.18)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--rule);border:2px solid transparent;background-clip:content-box;border-radius:6px}
+
+/* Title bar. The window controls are drawn by Windows inside it. */
+#edition{
+  top:0;right:0;left:0;-webkit-app-region:drag;
+  padding-left:max(10px,env(titlebar-area-x,0px));
+  padding-right:max(12px,calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw)));
+}
+#edition :is(button,input,select){-webkit-app-region:no-drag}
+#edition button{min-height:32px;height:32px}
+#edition #headPdf{display:none}
+#edition .drawingMark{background:var(--mark);color:var(--markInk);border-radius:3px;width:28px;height:28px}
+#edition .brandTitles{display:flex;align-items:baseline;gap:10px}
+#cmdButton{margin-inline-start:auto;min-width:240px;justify-content:space-between;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:var(--headerMuted);padding:0 10px;font-size:12px}
+#cmdButton kbd,#cmdk kbd{font:11px var(--mono);border:1px solid currentColor;border-radius:3px;padding:0 5px;opacity:.85}
+dialog[open]~#edition,body:has(dialog:modal) #edition{-webkit-app-region:no-drag}
+
+/* Left of the rail: the working sheet. */
+#app{top:var(--editionH);right:var(--rail);left:0;bottom:var(--tb)}
+
+/* Rail: elements on top, workspaces below. */
+#app>header{
+  position:fixed;z-index:22;top:var(--editionH);right:0;width:var(--rail);bottom:calc(var(--tb) + 196px);
+  display:block;padding:0;overflow-y:auto;background:var(--railBg);border:0;color:var(--railInk);
+}
+#app>header::before,#bottomNav::before{display:block;padding:9px 14px 3px;font-size:11px;color:var(--railMuted)}
+#app>header::before{content:"العنصر الإنشائي"}
+#elementBar{display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:visible;padding:0}
+#elementBar button,#bottomNav button{
+  flex:none;display:flex;flex-direction:row;justify-content:flex-start;gap:10px;width:100%;margin:0;
+  border:0;border-radius:0;background:transparent;color:var(--railInk);font-size:12.5px;font-weight:600;padding:0 14px;
+  border-right:4px solid transparent;
+}
+#elementBar button{height:31px;min-height:31px}
+#elementBar button:hover,#bottomNav button:hover{background:rgba(255,255,255,.07)}
+#elementBar button.on,#bottomNav button.on,#bottomNav button[aria-current=page]{background:rgba(242,195,18,.13);color:#fff;border-right-color:var(--mark);box-shadow:none}
+#elementBar button.on .ic,#bottomNav button.on .ic{color:var(--mark)}
+#bottomNav{
+  top:auto;right:0;left:auto;width:var(--rail);bottom:var(--tb);height:196px;padding:0;
+  display:flex;flex-direction:column;background:var(--railBg);border:0;border-top:1px solid var(--railRule);box-shadow:none;border-radius:0;margin:0;max-width:none;
+}
+#bottomNav::before{content:"مساحة العمل"}
+#bottomNav button{height:33px;min-height:33px}
+#bottomNav .navIndicator{display:none}
+
+/* Command strip and viewport */
+#proHud{background:var(--surface);min-height:44px;padding:4px 12px}
+.proCmd button{min-height:32px}
+.proCmd :is(#showSupervision,#showToolbox,#showProjects){display:none}
+.proCmd #printElement{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.fileCode{background:var(--mark);border-color:var(--mark);color:var(--markInk);border-radius:3px}
+#main,#lab,#bridgePage{flex-direction:row;padding:10px;gap:0}
+#main[hidden],#lab[hidden],#bridgePage[hidden]{display:none!important}
+.viewportCard{flex:1 1 0!important;min-width:0;min-height:0}
+#panel,#labPanel,#bridgePanel{flex:0 0 var(--panelW)!important;max-height:none;border:1px solid var(--rule);border-radius:var(--radius-md)}
+.deskSplit{flex:0 0 10px;cursor:col-resize;position:relative;touch-action:none}
+.deskSplit::after{content:"";position:absolute;inset:calc(50% - 22px) 4px;border-radius:2px;background:var(--rule)}
+.deskSplit:hover::after,.deskSplit:focus-visible::after{background:var(--mark)}
+.panels-hidden .deskSplit{display:none}
+#elementBar button,#tabs button,.presetRow button,.smartBtn,#tools button,#labTools button,#bridgeTools button,.vpSwitch,.vpSwitch button,#live span,#labLive span{border-radius:3px}
+#check,#labCheck,#bridgeRun{background:var(--mark)!important;border-color:var(--mark)!important;color:var(--markInk)!important;font-weight:700}
+
+/* Workspaces fill the sheet beside the rail. */
+dialog.tabPane[open]{top:var(--editionH)!important;right:var(--rail)!important;bottom:var(--tb)!important;left:0!important}
+dialog.tabPane .proDialog{max-width:1120px;padding:0 24px 32px}
+#sheet,#labSheet{inset:var(--editionH) auto var(--tb) 0;width:520px;border-radius:0;border:0;border-right:3px solid var(--mark)}
+dialog:not(.tabPane){border-radius:8px}
+
+/* A mouse wheel cannot scroll these sideways, so they wrap instead. */
+.presetRow{flex-wrap:wrap;overflow:visible}
+#tools,#labTools,#bridgeTools{flex-wrap:wrap;max-width:calc(100% - 16px);height:auto;overflow:visible}
+.smartBtn{color:var(--accentText)}
+
+/* Drawing title block */
+#titleBlock{
+  position:fixed;z-index:27;left:0;right:0;bottom:0;height:var(--tb);display:flex;align-items:stretch;
+  background:var(--surface);border-top:2px solid var(--ink);font-size:11.5px;white-space:nowrap;
+}
+#titleBlock>div{display:flex;align-items:center;gap:6px;padding:0 12px;border-left:1px solid var(--rule);min-width:0;overflow:hidden}
+#titleBlock small{color:var(--muted);font-size:10.5px}
+#titleBlock b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#titleBlock .tbGrow{flex:1}
+#titleBlock .tbWarn{background:var(--mark);color:var(--markInk);border:0;font-weight:700}
+
+#deskNote{position:fixed;z-index:60;bottom:calc(var(--tb) + 14px);left:14px;background:var(--header);color:var(--headerText);border-right:4px solid var(--mark);padding:10px 16px;border-radius:4px}
+
+/* Launch screen (colours from splash.html) */
+#splash{position:fixed;inset:0;z-index:1000;background:#0d2833;-webkit-app-region:drag;transition:opacity .45s ease}
+#splash canvas{display:block;position:fixed;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation;-webkit-app-region:no-drag}
+#splash.leaving{opacity:0;pointer-events:none}
+
+/* Command palette */
+#cmdk{width:min(560px,90vw)!important;margin:11vh auto auto!important;top:0!important}
+#cmdk input{width:100%;border:0;border-bottom:2px solid var(--mark);background:var(--surface);padding:13px 16px;font-size:15px;outline:0}
+#cmdk ul{list-style:none;max-height:52vh;overflow:auto;padding:4px 0;background:var(--surface)}
+#cmdk li{display:flex;justify-content:space-between;gap:12px;padding:8px 16px;cursor:pointer;border-right:4px solid transparent}
+#cmdk li[aria-selected=true]{background:var(--accentSoft);border-right-color:var(--mark)}
+#cmdk li.none{color:var(--muted);cursor:default}
+}
+@media screen and (max-width:1180px){
+  :root{--rail:176px;--panelW:360px}
+  #titleBlock .tbOpt,#cmdButton span{display:none}
+  #cmdButton{min-width:0}
+}
+@media screen and (max-height:700px){
+  #elementBar button{height:28px;min-height:28px}
+  #bottomNav{height:172px} #bottomNav button{height:28px;min-height:28px}
+  #app>header{bottom:calc(var(--tb) + 172px)}
+}
+@media print{#titleBlock,#cmdk,#splash{display:none!important}}

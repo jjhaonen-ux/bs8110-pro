@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {solveLoadPath} from './src/loadPath.js';
+import {aggregateTakeoff,barCount,tieLength,cleanDetail,takeoffCSV} from './src/takeoff.js';
+const eq=(a,b)=>assert.ok(Math.abs(a-b)<.0001,`${a} != ${b}`);
+const slab={id:'S',name:'S1',mode:'slab',p:{lx:6,ly:4,h:200,cover:25,dx:12,dy:12,sx:150,sy:150,tor:0,gk:2,qk:3,fcu:30,fy:460,x1:false,x2:false,y1:false,y2:false,rest:false}};
+const beam={id:'B',name:'B1',mode:'beam',links:[{from:'S',width:2,coverage:1}],p:{b:300,h:500,L:6,cover:30,nBot:4,dBot:16,nTop:2,dTop:12,linkDia:8,sv:150,legs:2,fyv:250,fcu:35,fy:460,gk:5,qk:1,support:'simple',selfWeight:true}};
+const col={id:'C',name:'C1',mode:'column',floors:2,links:[{from:'B',end:'left',ecc:0,sign:1}],p:{b:350,h:400,lo:3,fcu:30,cover:40,fy:460,n:8,dia:16,sp:200,link:8,braced:true,top:1,bottom:1}};
+const pad={id:'F',name:'F1',mode:'pad',links:[{from:'C'}],p:{L:2.5,B:2,cover:50,h:450,fcu:30,fy:460,cx:450,cy:450,qa:200,dx:16,dy:16,sx:125,sy:125}};
+let r=solveLoadPath([pad,col,beam,slab],{strict:true});
+const b=r.get('B').p, c=r.get('C'), k=r.get('F');
+eq(b.gk,18.6);eq(b.qk,7);eq(c.g,153.36);eq(c.q,42);eq(c.N,281.904);eq(c.p.N,k.N);eq(k.p.gk,c.g);eq(k.p.qk,c.q);assert.equal(k.p.cx,350);assert.equal(k.p.cy,400);eq(k.p.gk+k.p.qk,195.36);
+const updated={...slab,p:{...slab.p,qk:5}};r=solveLoadPath([updated,beam,col,pad]);eq(r.get('F').p.gk,k.p.gk);eq(r.get('F').p.qk,66);eq(r.get('F').N-k.N,38.4);
+const addedG={...slab,p:{...slab.p,gk:3}};r=solveLoadPath([addedG,beam,col,pad]);eq(r.get('F').p.gk-k.p.gk,12);eq(r.get('F').p.qk,k.p.qk);
+const noBeamSW={...beam,p:{...beam.p,selfWeight:false}};eq(solveLoadPath([slab,noBeamSW,col,pad]).get('F').g,k.g-21.6);
+const continuous={...beam,p:{...beam.p,support:'contEnd'}};r=solveLoadPath([slab,continuous,col,pad]);assert.ok(r.get('C').incomplete&&r.get('F').incomplete);assert.equal(r.get('F').N,undefined);
+r=solveLoadPath([beam,col,pad]);for(const k of ['B','C','F'])assert.ok(r.get(k).incomplete);
+const ecc={...col,links:[{...col.links[0],ecc:100}]};r=solveLoadPath([slab,beam,ecc,pad]);assert.ok(r.get('F').warnings.some(x=>x.includes('عزم')));assert.ok(r.get('C').p.M>0);
+const invalid={...col,links:[...col.links,{from:'S',area:3,ecc:0}]};assert.ok(solveLoadPath([slab,beam,invalid,pad]).get('F').incomplete);
+const cant={...beam,p:{...beam.p,support:'cantilever'}};r=solveLoadPath([slab,cant,col,pad]);eq(r.get('C').M,2*(1.4*22.2+1.6*7)*18);
+const q=aggregateTakeoff([beam,col,pad,slab]);const bottom=q.bars.find(x=>x.mark==='B1-01');assert.equal(bottom.qty,4);eq(bottom.cut,5940);eq(bottom.weight,4*5.94*.006165*16**2);assert.equal(barCount(6000,30,8,150),41);
+const bends=tieLength(300,500,30,8,cleanDetail());eq(bends.base,2*(232+432)-8*24+2*Math.PI*24);eq(bends.extra,2*(64+Math.PI*24/2));
+const B={...beam,detail:{lapCount:1,lapMm:600,extraMm:160}};const B1=aggregateTakeoff([B]).bars[0];assert.equal(B1.qty,8);eq(B1.cut,3350);eq(B1.cut*B1.qty,4*(5940+600+160));
+eq(q.results[0].volume,.9);eq(q.results[0].form,7.8);eq(q.grades.find(g=>g.grade===30).volume,.42+2.25+4.8);eq(q.kg,q.diam.reduce((a,b)=>a+b[1],0));assert.ok(takeoffCSV(q,['مفقود']).includes('مفقود'));assert.throws(()=>cleanDetail({lapCount:1,lapMm:299}));
+// column outside model scope (biaxial) must leave the pad incomplete, never zero-loaded.
+const bi={...col,p:{...col.p,b:250,h:800,lo:8}};r=solveLoadPath([slab,beam,bi,pad]);assert.ok(!r.get('C').incomplete);assert.ok(r.get('F').incomplete.includes('خارج نطاق'));assert.equal(r.get('F').N,undefined);assert.equal(r.get('F').g,undefined);
+console.log('Load path, unknown cases, Gk/Qk separation, weight, mass, lengths and BOQ checks passed.');

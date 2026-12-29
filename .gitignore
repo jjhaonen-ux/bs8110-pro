@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.apk
+.DS_Store
+/release/
+*.p12
+*.jks
+*.keystore
+*.idsig
+desktop/app/index.html
+release-win/

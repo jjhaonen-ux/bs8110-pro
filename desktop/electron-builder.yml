@@ -1,0 +1,19 @@
+appId: com.bs8110.structuralpro.desktop
+productName: BS8110 Pro
+electronVersion: 45.8.2
+directories: { app: desktop/app, output: release-win }
+files: [main.cjs, preload.cjs, index.html, package.json, '!**/node_modules{,/**}']
+electronLanguages: [en-US, ar]
+npmRebuild: false
+publish: null
+win:
+  icon: desktop/icon.ico
+  target: [{ target: nsis, arch: [x64] }, { target: portable, arch: [x64] }]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: BS8110-Pro-Setup-${version}.${ext}
+portable:
+  artifactName: BS8110-Pro-Portable-${version}.${ext}
+extraResources: [{ from: licenses, to: licenses }]

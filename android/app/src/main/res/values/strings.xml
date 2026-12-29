@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BS8110 Pro</string>
+    <string name="title_activity_main">BS8110 Pro</string>
+    <string name="package_name">com.bs8110.structuralpro</string>
+    <string name="custom_url_scheme">com.bs8110.structuralpro</string>
+</resources>

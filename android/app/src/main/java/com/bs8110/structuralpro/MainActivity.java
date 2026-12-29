@@ -1,0 +1,12 @@
+package com.bs8110.structuralpro;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativeFilesPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}

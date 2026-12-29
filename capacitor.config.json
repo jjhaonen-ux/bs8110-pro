@@ -1,0 +1,10 @@
+{
+  "appId": "com.bs8110.structuralpro",
+  "appName": "BS8110 Pro",
+  "webDir": "dist",
+  "backgroundColor": "#101d26",
+  "android": { "backgroundColor": "#101d26" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  }
+}

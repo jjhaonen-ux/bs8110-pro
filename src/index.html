@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BS8110 Pro | التصميم الإنشائي</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+/*PRO_CSS*/
+/*THEME_CSS*/
+</style>
+</head>
+<body class="pro" data-tab="design">
+<header id="edition" aria-label="شريط التطبيق">
+  <div class="brandCluster">
+    <span class="drawingMark" aria-hidden="true"></span>
+    <div class="brandTitles">
+      <b>BS8110 Pro</b>
+      <small id="headProject" dir="auto">مسودة مستقلة</small>
+    </div>
+  </div>
+  <div class="editionControls">
+    <button id="themeToggle" type="button" aria-label="التبديل للوضع الليلي"></button>
+    <button id="headPdf" type="button" aria-label="تصدير المذكرة PDF"><span class="btnLbl" dir="ltr">PDF</span></button>
+    <button id="showSettings" type="button" aria-label="الإعدادات"><span class="srOnly">الإعدادات</span></button>
+    <button id="fold" type="button" aria-expanded="true" aria-label="طيّ الأدوات"><span class="btnLbl">طيّ</span></button>
+  </div>
+</header>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <section class="proDialog">
+    <header><div><h2 id="settingsTitle">إعدادات المهندس والتقارير</h2><p>المظهر والهوية محفوظان على هذا الجهاز فقط.</p></div><button data-close="settingsDialog" aria-label="إغلاق">✕</button></header>
+    <label>مظهر التطبيق<select id="themeSelect"><option value="system">حسب النظام</option><option value="light">نهاري · شمس الموقع</option><option value="dark">ليلي · المكتب</option></select></label>
+    <button type="button" id="openVerification">التحقق الهندسي <bdi dir="ltr">Verification</bdi></button>
+    <form id="brandForm">
+      <h3>هوية التقارير المطبوعة</h3>
+      <div class="brandFields">
+        <label>اسم المهندس<input name="engineer" maxlength="80" dir="auto"></label>
+        <label>المكتب أو الجهة<input name="office" maxlength="80" dir="auto"></label>
+        <label>رقم المهندس / التصنيف<input name="classification" maxlength="40" dir="auto"></label>
+        <label>رقم التواصل (اختياري)<input name="phone" type="tel" maxlength="32" dir="ltr"></label>
+      </div>
+      <label>شعار المكتب (PNG / SVG / JPG)<input type="file" id="brandUpload" accept=".png,.jpg,.jpeg,.svg"></label>
+      <div class="proLine proWrap"><img id="brandImage" hidden alt="معاينة الشعار"><button id="brandRemove" type="button">إزالة الشعار</button><button id="brandSave" type="submit" class="proPrimary">حفظ الهوية</button></div>
+      <p id="brandStatus" role="status"></p>
+    </form>
+  </section>
+</dialog>
+
+<dialog id="verifyDialog" aria-labelledby="verifyTitle">
+  <section class="proDialog">
+    <header><div><h2 id="verifyTitle">التحقق الهندسي</h2><p>مقارنة مرجعية دون اتصال · BS 8110-1:1997</p></div><button data-close="verifyDialog" aria-label="إغلاق">✕</button></header>
+    <div class="verifyTop"><strong id="verifySummary" role="status"></strong><button type="button" id="runVerification">إعادة الفحص</button></div>
+    <p class="note">التطابق = 100% ناقص الخطأ النسبي؛ اختبارات الاتزان حول الصفر تستخدم السماح المطلق. نتيجة PASS تخص المثال المعروض ولا تعني اعتماد تصميم.</p>
+    <div id="verifyRows"></div>
+  </section>
+</dialog>
+
+<dialog id="projectDialog" aria-labelledby="projectTitle">
+  <section class="proDialog">
+    <header><div><h2 id="projectTitle">المشروع</h2><p>ملفات العناصر محفوظة على هذا الجهاز دون اتصال.</p></div><button data-close="projectDialog" aria-label="إغلاق">✕</button></header>
+    <div class="proShortcuts">
+      <button type="button" data-shortcut="verify">التحقق القياسي</button>
+      <button type="button" data-shortcut="settings">هوية التقارير</button>
+      <button type="button" data-shortcut="theme">تبديل المظهر</button>
+    </div>
+    <form id="newProject"><label for="newProjectName">اسم المشروع الجديد</label><div class="proLine"><input id="newProjectName" required maxlength="100" placeholder="فيلا سكنية - الدور الأرضي"><button class="proPrimary">إنشاء مشروع</button></div></form>
+    <div id="projectStatus" role="status"></div>
+    <section id="projectWork" hidden>
+      <label for="projectSelect">المشروع المفتوح</label><select id="projectSelect"></select>
+      <form id="renameProject" class="proLine"><input id="projectName" maxlength="100" aria-label="اسم المشروع" required><button>تعديل الاسم</button></form>
+      <div class="proLine proWrap">
+        <button id="projectSupervision" class="proPrimary">إشراف الموقع</button>
+        <button id="openMaster" class="proPrimary">دفتر الكميات الموحّد</button>
+        <button id="projectQuant">الحديد والكميات</button>
+        <button id="projectPath">نقل الأحمال</button>
+        <button id="exportProject">تصدير المشروع (.json)</button>
+        <button id="printProject">المذكرة لكامل المشروع (PDF)</button>
+      </div>
+      <h3>العناصر المحفوظة</h3>
+      <div id="savedElements"></div>
+      <form id="newElement">
+        <label for="newElementName">رمز العنصر الجديد</label>
+        <div class="proLine"><input id="newElementName" maxlength="40" dir="auto" placeholder="B1" aria-label="رمز العنصر"><select id="newElementType" aria-label="نوع العنصر"></select><button class="proPrimary">إضافة</button></div>
+        <p class="note">يبدأ العنصر الجديد بالقيم الحالية لنوعه.</p>
+      </form>
+    </section>
+    <div class="proLine proWrap">
+      <button type="button" id="sampleVillaBtn" class="proPrimary">مشروع فيلا تجريبي (جاهز)</button>
+      <button id="importProject">استيراد مشروع (.json)</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </section>
+</dialog>
+
+<dialog id="memoDialog" aria-label="معاينة المذكرة الحسابية">
+  <div class="memoBar"><div><b>المذكرة الحسابية</b><small>من الطباعة اختر «حفظ كملف PDF» إذا كان متاحاً في متصفحك.</small></div><button id="printMemo" class="proPrimary">طباعة / PDF</button><button data-close="memoDialog" aria-label="إغلاق">✕</button></div>
+  <div id="memoScroll"><div id="memoPages"></div></div>
+</dialog>
+
+<dialog id="toolboxDialog" aria-labelledby="toolboxTitle">
+  <section class="proDialog">
+    <header><div><h2 id="toolboxTitle">أدوات المهندس</h2><p>أدوات سريعة تعمل دون اتصال</p></div><button data-close="toolboxDialog" aria-label="إغلاق">✕</button></header>
+    <div class="proShortcuts">
+      <button type="button" data-shortcut="bbs">جدول التفريد <bdi dir="ltr">BBS</bdi></button>
+      <button type="button" data-shortcut="path">نقل الأحمال</button>
+      <button type="button" data-shortcut="section">المقطع <bdi dir="ltr">2D / DXF</bdi></button>
+    </div>
+    <nav id="toolboxNav" class="chips" aria-label="اختر أداة"><button data-p9="picker">اختيار الحديد</button><button data-p9="converter">الوحدات</button><button data-p9="references">الجداول</button></nav>
+    <div id="toolboxBody"></div>
+  </section>
+</dialog>
+
+<dialog id="sectionDialog" aria-labelledby="sectionTitle">
+  <section class="proDialog sectionDialogBody">
+    <header><div><h2 id="sectionTitle">المقطع التنفيذي <bdi dir="ltr">2D</bdi></h2><p>رسم أولي، غير معتمد للتنفيذ. استخدم إصبعين للتكبير أو أزرار العرض.</p></div><button data-close="sectionDialog" aria-label="إغلاق">✕</button></header>
+    <div class="sectionCommands">
+      <button id="sectionMinus" aria-label="تصغير">−</button>
+      <button id="sectionPlus" aria-label="تكبير">+</button>
+      <button id="sectionFit">ملاءمة</button>
+      <span></span>
+      <button id="saveSectionSVG">حفظ SVG</button>
+      <button id="saveSectionPNG">حفظ PNG</button>
+      <label class="dxfVersion"><span class="srOnly">إصدار DXF</span><select id="dxfVersion" dir="ltr"><option>R2000</option><option>R12</option></select></label>
+      <button id="saveSectionDXF" aria-label="تصدير DXF (AutoCAD)">حفظ DXF</button>
+    </div>
+    <div id="sectionPreview"></div>
+    <p id="sectionStatus" role="status"></p>
+  </section>
+</dialog>
+
+<dialog id="quantDialog" aria-labelledby="quantTitle">
+  <section class="proDialog">
+    <header><div><h2 id="quantTitle">تفريد الحديد وحصر الكميات</h2><p>حصر أولي للمراجعة مع أشكال BS 8666 وخطة قص 1D ولوحة مشروع DXF.</p></div><button data-close="quantDialog" aria-label="إغلاق">✕</button></header>
+    <div class="proLine proWrap">
+      <label for="quantScope">النطاق</label><select id="quantScope"></select>
+      <button id="quantCSV">تصدير BBS CSV</button>
+      <label class="dxfVersion"><span class="srOnly">إصدار DXF</span><select id="projectDxfVersion" dir="ltr"><option>R2000</option><option>R12</option></select></label>
+      <button id="projectDXFBtn" type="button" class="proPrimary">لوحة المشروع <bdi dir="ltr">DXF</bdi></button>
+    </div>
+    <form id="detailForm" hidden><fieldset><legend>بدلات القطع للعنصر المحدد</legend><div id="detailFields"></div><p>عدد الوصلات في المسار الواحد؛ بدل التثبيت طول إضافي مُدخل من تفاصيل المهندس، لا يتحقق البرنامج من كفايته أو موضع الوصلة. طول عكفات الكانة محسوب بنموذج تقديري.</p><button>تحديث الحصر</button></fieldset></form>
+    <p id="quantStatus" role="status"></p>
+    <div id="quantTables"></div>
+    <section id="cuttingStockBox" class="cutBox">
+      <div class="proLine proWrap cutControls">
+        <h3>خطة قص الأسياخ <bdi dir="ltr">1D Cutting Stock</bdi></h3>
+        <label>أساسي <select id="cutStockLen" dir="ltr"><option value="12000">12 m</option><option value="9000">9 m</option><option value="6000">6 m</option></select></label>
+        <label>ثانوي <select id="cutStockLen2" dir="ltr"><option value="0">لا يوجد</option><option value="6000">6 m</option><option value="9000">9 m</option><option value="12000">12 m</option></select></label>
+        <label>المنشار <input id="cutKerf" type="number" min="0" max="6" step="1" value="0" dir="ltr"> mm</label>
+        <label>أقل فائض <input id="cutMinReuse" type="number" min="200" max="3000" step="100" value="600" dir="ltr"> mm</label>
+        <label class="cutCheck"><input id="cutAutoSplit" type="checkbox"> تقطيع الأطوال الكبيرة (Lap 40Ø)</label>
+        <button id="cutShowAll" type="button" aria-pressed="false">عرض الكل</button>
+        <button id="cutCSV" type="button">تصدير خطة القص CSV</button>
+      </div>
+      <div id="cutPlanOut"></div>
+    </section>
+  </section>
+</dialog>
+
+<dialog id="optDialog" aria-labelledby="optTitle">
+  <section class="proDialog">
+    <header><div><h2 id="optTitle">التحسين والمقارنة</h2><p>BS 8110-1:1997 · اقتراح ومقارنة دون أسعار أو عملات</p></div><button data-close="optDialog" aria-label="إغلاق">✕</button></header>
+    <div id="optBody"></div>
+    <div id="optActions" class="proLine proWrap"></div>
+  </section>
+</dialog>
+
+<dialog id="pathDialog" aria-labelledby="pathTitle">
+  <section class="proDialog">
+    <header><div><h2 id="pathTitle">مسار نقل الأحمال</h2><p>مناطق التحميل مدخلة يدوياً؛ لا يستنتجها البرنامج من مخطط المبنى.</p></div><button data-close="pathDialog" aria-label="إغلاق">✕</button></header>
+    <div class="proLine"><label for="pathDest">العنصر المستقبِل</label><select id="pathDest"></select></div>
+    <div id="pathLinks"></div>
+    <form id="pathAdd" hidden><div class="proLine"><label for="pathSource">مصدر الحمل</label><select id="pathSource"></select></div><div id="pathFields"></div><button class="proPrimary">إضافة رابط</button></form>
+    <form id="pathFloors" hidden><div class="proLine"><label for="floors">عدد الأدوار المتكررة</label><input id="floors" type="number" min="1" max="30" required dir="ltr"><button>تحديث</button></div></form>
+    <form id="pathService" hidden><label>الحمل اليدوي للعمود، شاملاً وزنه، قبل المعاملات (kN)</label><div class="proLine"><input id="svcG" type="number" min="0" max="100000" step="any" placeholder="Gk" aria-label="Gk" required dir="ltr"><input id="svcQ" type="number" min="0" max="100000" step="any" placeholder="Qk" aria-label="Qk" required dir="ltr"><button>حفظ Gk / Qk</button></div></form>
+    <p id="pathStatus" role="status"></p>
+    <div id="pathGraph"></div>
+  </section>
+</dialog>
+
+<dialog id="masterDialog" aria-labelledby="masterTitle">
+  <section class="proDialog mqShell">
+    <header><div><h2 id="masterTitle">حاسبة الكميات</h2><p id="masterName" dir="auto"></p></div><button data-close="masterDialog" aria-label="إغلاق">✕</button></header>
+    <nav id="masterNav" aria-label="أقسام الكميات"></nav>
+    <div class="mqActions"><button id="masterPDF">معاينة PDF</button><button id="masterCSV">تصدير CSV</button></div>
+    <p id="masterStatus" role="status"></p>
+    <form id="masterSettings" hidden><details><summary>إعدادات الخرسانة والحديد والشدّة</summary><p>نسب الخلط افتراضات قابلة للتعديل وليست تصميم خلطة؛ أدخل قيم الخلطة المعتمدة للمشروع.</p><label>رتبة الخرسانة <select id="masterGrade"></select></label><div id="masterMixFields" class="mqFields"></div><button type="submit">حفظ الإعدادات</button></details></form>
+    <div id="masterEditor" hidden><div id="masterList"></div><div class="mqActions"><select id="masterNewKind" aria-label="نوع البند الجديد"></select><button id="masterAdd" class="proPrimary">+ بند</button></div><form id="masterForm" hidden><div id="masterFields"></div><div class="mqActions"><button type="submit" class="proPrimary">حفظ البند</button><button type="button" id="masterDelete">حذف البند</button></div></form></div>
+    <div id="masterResult"></div>
+  </section>
+</dialog>
+
+<dialog id="masterPreview" aria-label="معاينة دفتر الكميات الموحّد">
+  <section class="proDialog">
+    <header><div><h2>دفتر الكميات الموحّد</h2><p>اختر حفظ بتنسيق PDF من نافذة الطباعة.</p></div><button id="masterPrint" class="proPrimary">طباعة / PDF</button><button data-close="masterPreview" aria-label="إغلاق">✕</button></header>
+    <div id="masterPages"></div>
+  </section>
+</dialog>
+
+<dialog id="supDialog" aria-labelledby="supTitle">
+  <section class="proDialog supShell">
+    <header><div><h2 id="supTitle">إشراف الموقع</h2><p id="supName" dir="auto"></p></div><button data-close="supDialog" aria-label="إغلاق الإشراف">✕</button></header>
+    <nav id="supNav" aria-label="أقسام الإشراف"></nav>
+    <div class="supRow supQuick"><label>اسم الفاحص السريع<input id="supInspector" maxlength="100" placeholder="الاسم لهذه الجلسة"></label><button type="button" id="supReportOpen">محضر PDF / CSV</button></div>
+    <p id="supStatus" role="status"></p>
+    <div id="supBody"></div>
+  </section>
+</dialog>
+
+<dialog id="supItemDialog" aria-labelledby="supItemTitle">
+  <section class="proDialog supShell">
+    <header><h2 id="supItemTitle">بند الفحص</h2><button data-close="supItemDialog" aria-label="إغلاق">✕</button></header>
+    <form id="supItemForm"><label>وصف نقطة الفحص<textarea name="title" required maxlength="220" rows="2"></textarea></label><label>ملاحظة ميدانية<textarea name="notes" maxlength="600" rows="5"></textarea></label><label>الفاحص<input name="inspector" maxlength="100"></label><label>آخر تحديث<input name="date" type="date" dir="ltr"></label><p id="supItemError" role="status"></p><button type="submit" class="proPrimary">حفظ البند</button></form>
+  </section>
+</dialog>
+
+<dialog id="supReportDialog" aria-labelledby="supReportTitle">
+  <section class="proDialog supShell">
+    <header><h2 id="supReportTitle">إعداد محضر الاستلام</h2><button data-close="supReportDialog" aria-label="إغلاق">✕</button></header>
+    <form id="supReportForm"><label>الدور / المنطقة<select name="scopeZone"></select></label><label>المرحلة<select name="scopeStage"></select></label><label>المهندس المشرف<input name="engineer" maxlength="100" required></label><label>تاريخ الفحص<input name="reportDate" type="date" dir="ltr" required></label><p id="supReportError" role="status"></p><div class="supRow"><button type="submit" class="proPrimary">معاينة PDF</button><button id="supCSV" type="button">تصدير CSV</button></div></form>
+  </section>
+</dialog>
+
+<dialog id="supPreview" aria-label="معاينة محضر الاستلام">
+  <section class="proDialog supShell">
+    <header><div><h2>معاينة المحضر</h2><p>من الطباعة اختر حفظ بتنسيق PDF.</p></div><button type="button" id="supPrint" class="proPrimary">طباعة / PDF</button><button data-close="supPreview" aria-label="إغلاق المعاينة">✕</button></header>
+    <div id="supPages"></div>
+  </section>
+</dialog>
+
+<div id="printRoot"></div>
+
+<div id="app">
+  <header>
+    <select id="mode" aria-label="نوع العنصر الإنشائي">
+      <option value="beam">01 · الكمرات</option>
+      <option value="slab">02 · البلاطات المصمتة</option>
+      <option value="flat">03 · البلاطات المسطحة</option>
+      <option value="stairs">04 · الدرج الخرساني</option>
+      <option value="column">05 · الأعمدة الخرسانية</option>
+      <option value="pad">06 · القواعد المنفصلة</option>
+      <option value="bridge">07 · الجسر المعدني</option>
+      <option value="continuous">08 · الكمرات متعددة البحور</option>
+      <option value="combined">09 · قواعد مشتركة وشدّاد</option>
+      <option value="wall">10 · الجدران الاستنادية</option>
+      <option value="ribbed">11 · البلاطات الهوردي</option>
+    </select>
+  </header>
+  <div id="proHud">
+    <div class="proFile"><span class="fileCode" id="proCode" dir="auto"></span><div><strong id="proTitle"></strong><small id="proPath"></small></div></div>
+    <div class="proCmd">
+      <button id="showSupervision" aria-label="إشراف الموقع">الإشراف</button>
+      <button id="showQuantCalc" aria-label="حاسبة الكميات">الكميات</button>
+      <button id="showToolbox">الأدوات</button>
+      <button id="showProjects">المشاريع</button>
+      <button id="showSection" aria-label="المقطع التنفيذي 2D" dir="ltr">2D</button>
+      <button id="printElement" aria-label="تصدير المذكرة الحسابية PDF">المذكرة <bdi dir="ltr">PDF</bdi></button>
+    </div>
+  </div>
+  <div id="pathNotice" role="status" hidden></div>
+
+  <div id="main">
+    <section id="stage" class="viewportCard">
+      <div id="view"></div>
+      <div id="beamInline2d" class="inline2d" hidden></div>
+      <div id="beamChart" class="inlineChart" hidden></div>
+      <div class="vpSwitch" role="group" aria-label="نمط العرض">
+        <button type="button" data-bvp="3d" class="on" aria-pressed="true" dir="ltr">3D</button>
+        <button type="button" data-bvp="2d" aria-pressed="false" dir="ltr">2D</button>
+        <button type="button" data-bvp="charts" aria-pressed="false">المخططات</button>
+      </div>
+      <div id="live"></div>
+      <button id="beamAutoLayers" class="phase9Auto" hidden>جرّب طبقتين تلقائياً</button>
+      <p id="detailLive" class="phase9Live" hidden></p>
+      <div id="banner" hidden></div>
+      <div id="tools">
+        <button data-view="iso" dir="ltr">3D</button>
+        <button data-view="front">أمامي</button>
+        <button data-view="section">مقطع</button>
+        <button id="beamCamReset" type="button" aria-label="إعادة ضبط الكاميرا"><span class="srOnly">ضبط</span></button>
+        <button id="ghost">شفافية</button>
+        <button id="beamQuickDxf" type="button" aria-label="تصدير DXF" dir="ltr">DXF</button>
+        <button id="beamQuickPng" type="button" aria-label="حفظ صورة"><span class="srOnly">صورة</span></button>
+      </div>
+      <div id="legend"></div>
+    </section>
+    <section id="panel">
+      <div id="beamHud" class="statusHud" aria-live="polite"></div>
+      <div class="smartToolsRow">
+        <button id="beamAutoDesign" type="button" class="smartBtn">اقترح تصميماً آمناً</button>
+        <button id="beamCompare" type="button" class="smartBtn">مقارنة مقاطع</button>
+      </div>
+      <nav id="tabs" role="tablist"></nav>
+      <div id="beamPresets" class="presetRow" aria-label="قوالب سريعة"></div>
+      <div id="fields"></div>
+      <div id="actions"><button id="check">فحص التصميم</button><button id="results">النتائج</button><button id="reset">إعادة</button></div>
+    </section>
+  </div>
+
+  <div id="lab" hidden>
+    <section id="labStage" class="viewportCard">
+      <div id="labView"></div>
+      <div id="labInline2d" class="inline2d" hidden></div>
+      <div id="labChart" class="inlineChart" hidden></div>
+      <div class="vpSwitch" role="group" aria-label="نمط العرض">
+        <button type="button" data-lvp="3d" class="on" aria-pressed="true" dir="ltr">3D</button>
+        <button type="button" data-lvp="2d" aria-pressed="false" dir="ltr">2D</button>
+        <button type="button" data-lvp="charts" aria-pressed="false" hidden>المخططات</button>
+      </div>
+      <div id="labLive"></div>
+      <button id="labAutoLayers" class="phase9Auto" hidden>جرّب طبقتين تلقائياً</button>
+      <p id="labDetailLive" class="phase9Live" hidden></p>
+      <div id="labBanner" hidden></div>
+      <div id="labTools">
+        <button data-lview="iso" dir="ltr">3D</button>
+        <button data-lview="front">أمامي</button>
+        <button data-lview="top">علوي</button>
+        <button id="labChartToggle" aria-pressed="false" hidden>منحنى</button>
+        <button id="labCamReset" type="button" aria-label="إعادة ضبط الكاميرا"><span class="srOnly">ضبط</span></button>
+        <button id="labGhost">شفافية</button>
+        <button id="labQuickDxf" type="button" aria-label="تصدير DXF" dir="ltr">DXF</button>
+        <button id="labQuickPng" type="button" aria-label="حفظ صورة"><span class="srOnly">صورة</span></button>
+      </div>
+      <div id="labLegend"></div>
+    </section>
+    <section id="labPanel">
+      <div id="labHud" class="statusHud" aria-live="polite"></div>
+      <div class="smartToolsRow" id="labSmartRow">
+        <button id="labAutoDesign" type="button" class="smartBtn">اقترح تصميماً آمناً</button>
+        <button id="labCompare" type="button" class="smartBtn">مقارنة مقاطع</button>
+      </div>
+      <nav id="labTabs"></nav>
+      <div id="labPresets" class="presetRow" aria-label="قوالب سريعة"></div>
+      <div id="labFields"></div>
+      <div id="labActions"><button id="labCheck">فحص التصميم</button><button id="labResults" disabled>النتائج</button><button id="labReset">إعادة</button></div>
+    </section>
+  </div>
+
+  <div id="bridgePage" hidden>
+    <section id="bridgeStage" class="viewportCard">
+      <div id="bridgeView"></div>
+      <div id="bridgeStatus" role="status"></div>
+      <div id="bridgeTools">
+        <button id="bridgeCamReset" type="button" aria-label="إعادة ضبط الكاميرا"><span class="srOnly">ضبط</span></button>
+        <button id="bridgeQuickPng" type="button" aria-label="حفظ صورة"><span class="srOnly">صورة</span></button>
+      </div>
+      <div id="bridgeLegend" dir="ltr"><span class="compDot">● Compression</span> &nbsp; <span class="tensDot">● Tension</span></div>
+    </section>
+    <section id="bridgePanel">
+      <label for="bridgeTool">أداة اللمس / التحرير</label>
+      <select id="bridgeTool"><option value="orbit">تدوير المجسم</option><option value="node">إضافة عقدة · Node</option><option value="member">ربط عقدتين · Member</option><option value="eraseMember">حذف عنصر</option><option value="eraseNode">حذف عقدة</option><option value="pin">مسند Pin عند العقدة</option><option value="roller">مسند Roller عند العقدة</option><option value="none">إزالة مسند</option></select>
+      <label for="bridgeWeight">وزن الشاحنة <output id="bridgeOut">80 kN</output></label>
+      <div class="bridgeControls"><div class="bridgeNumber" dir="ltr"><input type="number" id="bridgeExact" inputmode="decimal" min="20" max="450" step="any" value="80" aria-label="وزن الشاحنة kN"><small>kN</small></div><input id="bridgeWeight" type="range" min="20" max="450" step="5" value="80"></div>
+      <div id="bridgeButtons"><button id="bridgeRun">اختبار التحميل</button><button id="bridgeReplay">إيقاف / إعادة</button><button id="bridgeReset">القالب</button></div>
+      <p class="note">نموذج جملون خطي بمفاصل مثالية وتقاسم متماثل للحمل على جانبي الجسر. لون العضو يتغير مع القوى المحورية. بعد تجاوز الحد تتحول الأجزاء لأجسام تسقط وتتلامس؛ ليست محاكاة لانهيار إنشائي تدريجي.</p>
+    </section>
+  </div>
+</div>
+
+<div id="optUndoChip" hidden role="region" aria-label="تراجع عن آخر تحسين"></div>
+
+<nav id="bottomNav" aria-label="التنقل الرئيسي">
+  <span class="navIndicator" aria-hidden="true"></span>
+  <button type="button" data-nav="design" class="on" aria-current="page"><span>التصميم</span></button>
+  <button type="button" data-nav="quantities"><span>الكميات</span></button>
+  <button type="button" data-nav="supervision"><span>الإشراف</span></button>
+  <button type="button" data-nav="tools"><span>الأدوات</span></button>
+  <button type="button" data-nav="project"><span>المشروع</span></button>
+</nav>
+
+<div id="labSheet" hidden><div id="labSheetHead"><button>عرض المجسم 3D</button><button>إغلاق ✕</button></div><div id="labBody"></div></div>
+<div id="sheet" hidden><div id="sheetHead"><button id="show3d">عرض الكمرة 3D</button><button id="close">إغلاق ✕</button></div><div id="sheetBody"></div></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+name: Build Windows EXE
+on:
+  push:
+    branches: [main]
+    tags: ['windows-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Mandatory engineering gate
+        run: npm test
+      - name: Build page and offline check
+        run: npm run desktop:stage
+      - name: Build Setup and Portable
+        run: npx --no-install electron-builder --win --config desktop/electron-builder.yml
+      - run: pip install playwright
+      - name: Test the portable EXE
+        shell: bash
+        run: python desktop/e2e.py test-portable -- release-win/BS8110-Pro-Portable-1.0.0.exe --use-angle=swiftshader --enable-unsafe-swiftshader
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath release-win\BS8110-Pro-Setup-1.0.0.exe -ArgumentList '/S','/D=C:\bs8110test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit $($p.ExitCode)" }
+          if (-not (Test-Path 'C:\bs8110test\BS8110 Pro.exe')) { throw 'app not installed' }
+      - name: Test the installed app
+        shell: bash
+        run: python desktop/e2e.py test-installed -- "C:\\bs8110test\\BS8110 Pro.exe" --use-angle=swiftshader --enable-unsafe-swiftshader
+      - name: Uninstall silently
+        shell: pwsh
+        run: |
+          Start-Process -FilePath 'C:\bs8110test\Uninstall BS8110 Pro.exe' -ArgumentList '/S' -Wait
+          foreach ($i in 1..60) { if (-not (Test-Path 'C:\bs8110test\BS8110 Pro.exe')) { exit 0 }; Start-Sleep 1 }
+          throw 'uninstall left the app behind'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-screenshots
+          path: |
+            test-portable/*.png
+            test-installed/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: release-win/BS8110-Pro-*-1.0.0.exe
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/windows-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum BS8110-Pro-*.exe > SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --title "BS8110 Pro 1.0.0 (Windows x64)" --notes-file .github/release-notes-windows.md BS8110-Pro-Setup-1.0.0.exe BS8110-Pro-Portable-1.0.0.exe SHA256SUMS.txt

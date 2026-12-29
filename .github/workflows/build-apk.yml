@@ -1,0 +1,85 @@
+name: Build Release APK
+on:
+  # push: # Paused until the build stage is requested
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Install Android SDK components
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMGR="$(command -v sdkmanager || find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n1)"
+          if [ -z "$SDKMGR" ] || [ ! -x "$SDKMGR" ]; then
+            echo "sdkmanager not found under $SDK" >&2
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMGR"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMGR")" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$SDKMGR" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMGR" 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - name: Mandatory engineering gate
+        run: npm test
+      - run: npm run build
+      - run: npm run check:offline
+      - run: npx --no-install cap sync android
+      - name: Build minified unsigned release
+        working-directory: android
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: bash gradlew assembleRelease --no-daemon
+      - name: Sign and verify release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash scripts/sign-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BS8110-Pro-v1.0.0-Release
+          path: release/BS8110-Pro-v1.0.0-Release.apk
+          if-no-files-found: error
+  publish-tag:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BS8110-Pro-v1.0.0-Release
+      - name: Publish tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          asset=BS8110-Pro-v1.0.0-Release.apk
+          if gh release view --repo "$GITHUB_REPOSITORY" -- "$TAG"; then
+            if gh release view --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' -- "$TAG" | grep -Fxq "$asset"; then
+              echo "Release asset already exists; keeping its original signing identity."
+            else
+              gh release upload --repo "$GITHUB_REPOSITORY" -- "$TAG" "$asset"
+            fi
+          else
+            gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes -- "$TAG" "$asset"
+          fi

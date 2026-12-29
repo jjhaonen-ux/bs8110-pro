@@ -1,0 +1,166 @@
+/* Dual WCAG AA Precision CAD Themes (zero purple/violet).
+ * Light: Site Sunlight (Matte Slate / Alabaster + Blueprint Cobalt).
+ * Dark: Office (Layered Obsidian / Slate + crisp high-contrast markers >= 7.5:1).
+ * Print & standalone .memoPaper always reset to crisp white editorial paper.
+ */
+:root{
+  color-scheme:light;
+  --graph:#dfe6ee;
+  --paper:#f4f6f9;
+  --surface:#ffffff;
+  --subtle:#e8edf3;
+  --header:#0f2438;
+  --headerText:#f4f7fb;
+  --headerMuted:#b4c6d8;
+  --headerRule:#1d354d;
+  --ink:#102033;
+  --muted:#475b70;
+  --rule:#c9d4e0;
+  --ruleLight:#e3e9f0;
+  --accent:#1d4ed8;
+  --accentHover:#1e40af;
+  --accentSoft:#dbeafe;
+  --accentBorder:#93c5fd;
+  --accentText:#1e40af;
+  --accentGlow:rgba(29,78,216,.24);
+  --focus:#1d4ed8;
+  --canvas:#e6edf4;
+  --glassBg:rgba(255,255,255,.86);
+  --chartText:#1e3347;
+  --chartAxis:#4d647a;
+  --chartGrid:#cfd9e3;
+  --curve:#0f766e;
+  --curve2:#1d4ed8;
+  --area:#ccfbf1;
+  --area2:#dbeafe;
+  --good:#0f6b47;
+  --goodBg:#e6f5ee;
+  --goodBorder:#86d4b3;
+  --goodSolid:#0f7a51;
+  --bad:#9e1c2f;
+  --badBg:#fce8eb;
+  --badBorder:#f2a6b2;
+  --badSolid:#b42336;
+  --warn:#8a4f08;
+  --warnBg:#fef3dc;
+  --warnBorder:#ecc474;
+  --warnSolid:#b4690e;
+  --elev1:0 1px 3px rgba(16,32,51,.08);
+  --elev2:0 8px 24px rgba(16,32,51,.18);
+}
+
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --graph:#080d12;
+  --paper:#0d141c;
+  --surface:#141e29;
+  --subtle:#1c2937;
+  --header:#0b1219;
+  --headerText:#e8eef4;
+  --headerMuted:#8fa3b7;
+  --headerRule:#243547;
+  --ink:#e6edf3;
+  --muted:#9fb2c5;
+  --rule:#314559;
+  --ruleLight:#223243;
+  --accent:#2563eb;
+  --accentHover:#1d4ed8;
+  --accentSoft:#162b4a;
+  --accentBorder:#2f5c9e;
+  --accentText:#7cb8ff;
+  --accentGlow:rgba(37,99,235,.32);
+  --focus:#60a5fa;
+  --canvas:#0b1218;
+  --glassBg:rgba(20,30,41,.84);
+  --chartText:#d8e4ef;
+  --chartAxis:#8da4b8;
+  --chartGrid:#2a3c4f;
+  --curve:#2dd4bf;
+  --curve2:#60a5fa;
+  --area:#123638;
+  --area2:#152c4a;
+  --good:#6ee7b7;
+  --goodBg:#14352a;
+  --goodBorder:#256b52;
+  --goodSolid:#127850;
+  --bad:#fda4af;
+  --badBg:#471e27;
+  --badBorder:#863445;
+  --badSolid:#be263a;
+  --warn:#fcd34d;
+  --warnBg:#3b2b10;
+  --warnBorder:#7c5b1f;
+  --warnSolid:#a8640e;
+  --elev1:0 2px 6px rgba(0,0,0,.32);
+  --elev2:0 10px 28px rgba(0,0,0,.48);
+}
+
+:where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* SVG Chart Dynamic Theme Sync */
+:is(#labChart,#beamChart,.sheetPlots) svg :is([stroke="#cfd9e3"],[stroke="#dce8eb"],[stroke="#dce5e9"]){stroke:var(--chartGrid)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([stroke="#4d647a"],[stroke="#1e3347"],[stroke="#526c76"],[stroke="#53707b"],[stroke="#657b86"],[stroke="#51666f"]){stroke:var(--chartAxis)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([stroke="#0f766e"],[stroke="#00605b"],[stroke="#006565"]){stroke:var(--curve)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([stroke="#1d4ed8"]){stroke:var(--curve2)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([stroke="#9e1c2f"],[stroke="#984747"]){stroke:var(--bad)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([fill="#ccfbf1"],[fill="#d5efeb"],[fill="#d2eaed"]){fill:var(--area)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([fill="#dbeafe"]){fill:var(--area2)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([fill="#1d4ed8"]){fill:var(--curve2)}
+:is(#labChart,#beamChart,.sheetPlots) svg :is([fill="#0f766e"],[fill="#1e3347"]){fill:var(--curve)}
+:is(#labChart,#beamChart,.sheetPlots) svg circle[fill="#0f6b47"]{fill:var(--good)}
+:is(#labChart,#beamChart,.sheetPlots) svg circle[fill="#9e1c2f"]{fill:var(--bad)}
+:is(#labChart,#beamChart,.sheetPlots) svg text{fill:var(--chartText)!important}
+
+/* Dark-mode Inline & Modal 2D Section SVG Sync */
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg text{fill:var(--chartText)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg>rect:first-of-type,
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .paper{fill:var(--surface);stroke:var(--chartAxis)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .outline{fill:var(--subtle);stroke:var(--chartAxis)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg :is(.axis,.dim){stroke:var(--chartAxis)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .bars{fill:var(--curve2);stroke:var(--curve2)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .bars[stroke="#9e1c2f"]{stroke:var(--bad)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .bars[fill="#9e1c2f"]{fill:var(--bad);stroke:var(--bad)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg :is(.second){fill:var(--bad);stroke:var(--bad)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .tie{stroke:#fcd34d}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .warn{fill:var(--warn)}
+[data-theme=dark] :is(#sectionPreview,#beamInline2d,#labInline2d) svg .dim[stroke="#c4760f"]{stroke:var(--warn)}
+
+/* Printable Paper & @media print ALWAYS keep crisp white background & light tokens */
+.memoPaper{
+  color-scheme:light;
+  --paper:#ffffff;
+  --surface:#ffffff;
+  --subtle:#eef3f8;
+  --ink:#102033;
+  --muted:#475b70;
+  --rule:#c9d4e0;
+  --chartText:#1e3347;
+  --chartAxis:#4d647a;
+  --chartGrid:#cfd9e3;
+  --curve:#0f766e;
+  --curve2:#1d4ed8;
+  --area:#ccfbf1;
+  --area2:#dbeafe;
+  --good:#0f6b47;
+  --goodBg:#e6f5ee;
+  --bad:#9e1c2f;
+  --badBg:#fce8eb;
+  --warn:#8a4f08;
+  --warnBg:#fef3dc;
+  background:#ffffff!important;
+  color:#102033!important;
+}
+.memoPaper header{color:#0f2438!important;background:#eef3f8!important}
+.memoPaper header p{color:#334e68!important}
+.memoPaper .memoPlot svg text,.memoPaper .phaseChart svg text{fill:#1e3347!important}
+
+@media print{
+  :root,:root[data-theme=dark]{
+    color-scheme:light;
+    --paper:#ffffff;--surface:#ffffff;--ink:#102033;--muted:#475b70;--rule:#c9d4e0;
+    --curve:#0f766e;--curve2:#1d4ed8;--area:#ccfbf1;--area2:#dbeafe;
+    --good:#0f6b47;--goodBg:#e6f5ee;--bad:#9e1c2f;--badBg:#fce8eb;--warn:#8a4f08;--warnBg:#fef3dc;
+  }
+  html,body{background:#ffffff!important;color:#102033!important}
+  .memoPaper,#printRoot .memoPaper{background:#ffffff!important;color:#102033!important}
+}
