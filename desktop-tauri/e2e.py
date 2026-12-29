@@ -1,4 +1,5 @@
 """Exercise the installed Windows EXE through real Windows windows and file dialogs."""
+from _ctypes import COMError
 import json
 import os
 import re
@@ -27,7 +28,11 @@ env = os.environ | {
 def eventually(fn, label, seconds=20):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        result = fn()
+        try:
+            result = fn()
+        except COMError:
+            # Opening or closing a Chromium dialog invalidates UIA elements mid-enumeration.
+            result = None
         if result is not None and result is not False:
             return result
         time.sleep(.35)
@@ -65,8 +70,9 @@ def activate(root, pattern):
     b = button(root, pattern)
     try:
         b.invoke()
-    except Exception:
-        b.click_input()
+    except (COMError, AttributeError):
+        button(root, pattern).click_input()
+    time.sleep(.4)
 
 
 def keys(keys_string):
@@ -129,11 +135,13 @@ try:
         activate(root, '^حفظ ملف PDF$')
     pdf = export(choose_pdf, 'memo.pdf')
     eventually(lambda: pdf.read_bytes().rstrip().endswith(b'%%EOF'), 'complete PDF')
+    print('Native PDF saved with complete trailer.', flush=True)
     with pymupdf.open(pdf) as doc:
         assert len(doc) > 0
         assert len(doc[0].get_text().strip()) > 40, 'Blank PDF or missing text'
         assert 590 <= doc[0].rect.width <= 600 and 835 <= doc[0].rect.height <= 850, doc[0].rect
         doc[0].get_pixmap().save(visuals / 'pdf-page.png')
+    print('Verified A4 PDF with readable text.', flush=True)
     memo = button(root, 'المذكرة الحسابية', 'Window')
     activate(memo, '^إغلاق$')
     export(lambda: activate(root, '^تصدير DXF$'), 'cancel.dxf', cancel=True)
