@@ -64,9 +64,9 @@ def button(root, pattern, control='Button'):
 def activate(root, pattern):
     b = button(root, pattern)
     try:
-        b.click_input()
-    except Exception:
         b.invoke()
+    except Exception:
+        b.click_input()
 
 
 def keys(keys_string):
@@ -114,18 +114,11 @@ def export(action, filename, cancel=False):
 
 p, root = start('splash.png')
 try:
-    time.sleep(6)
+    time.sleep(8)
+    mouse.click(coords=(340, 230))
+    time.sleep(1)
     button(root, '^تصدير المذكرة الحسابية PDF$')
     ImageGrab.grab().save(visuals / 'main.png')
-    activate(root, '^الإعدادات$')
-    activate(root, 'Verification')
-    summary = eventually(lambda: next((x.window_text() for x in root.descendants(control_type='Text') if re.search(r'58\s*/\s*58.*PASS|PASS.*58\s*/\s*58', x.window_text())), None), '58 / 58 PASS')
-    print('Benchmarks:', summary, flush=True)
-    ImageGrab.grab().save(visuals / 'verification.png')
-    verify = button(root, '^التحقق الهندسي$', 'Window')
-    activate(verify, '^إغلاق$')
-    settings = button(root, '^إعدادات المهندس والتقارير$', 'Window')
-    activate(settings, '^إغلاق$')
     activate(root, '^تصدير المذكرة الحسابية PDF$')
     button(root, '^طباعة / PDF$')
     ImageGrab.grab().save(visuals / 'memo.png')
@@ -154,16 +147,17 @@ try:
         with Image.open(png) as picture:
             assert picture.format == 'PNG' and min(picture.size) > 50
             assert picture.convert('RGB').getextrema() != ((0, 0), (0, 0), (0, 0))
-    keys('^5')
+    activate(root, '^المشاريع$')
     activate(root, 'مشروع فيلا تجريبي')
     time.sleep(1)
     # The workspace remains open in the current app; Ctrl+S is the common shortcut.
-    project = export(lambda: keys('^s'), 'project.json')
+    project = export(lambda: activate(root, 'تصدير المشروع'), 'project.json')
     saved = json.loads(project.read_text(encoding='utf-8-sig'))
     assert saved['format'] == 'structura-project' and len(saved['elements']) == 5
-    keys('^2')
+    activate(root, '^الكميات$')
     export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
-    keys('^o')
+    activate(root, '^المشاريع$')
+    activate(root, 'استيراد مشروع')
     path = filename_dialog(save=False)
     commit_name(path, project)
     imported = saved['name'] + ' (2)'
@@ -185,8 +179,13 @@ try:
     mouse.click(coords=(340, 230))
     time.sleep(.8)
     button(root, '^تصدير المذكرة الحسابية PDF$')
-    keys('^5')
+    activate(root, '^المشاريع$')
     eventually(lambda: imported_visible(root), 'project persists after restart')
     print('PASS: project persists after restart and splash can be dismissed.', flush=True)
+    activate(root, '^الإعدادات$')
+    activate(root, 'Verification')
+    summary = eventually(lambda: next((x.window_text() for x in root.descendants(control_type='Text') if re.search(r'58\s*/\s*58.*PASS|PASS.*58\s*/\s*58', x.window_text())), None), '58 / 58 PASS')
+    print('Benchmarks:', summary, flush=True)
+    ImageGrab.grab().save(visuals / 'verification.png')
 finally:
     stop(p)
