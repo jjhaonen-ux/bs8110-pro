@@ -139,7 +139,7 @@ try:
     export(lambda: activate(root, '^تصدير DXF$'), 'cancel.dxf', cancel=True)
     dxf = export(lambda: activate(root, '^تصدير DXF$'), 'beam.dxf')
     assert b'SECTION' in dxf.read_bytes()
-    for el, select in [('beam', None), ('column', '^عمود$'), ('bridge', '^جسر$')]:
+    for el, select in [('beam', None), ('column', '^الأعمدة الخرسانية$'), ('bridge', '^الجسر المعدني$')]:
         if select:
             activate(root, select)
             time.sleep(1)
@@ -147,16 +147,16 @@ try:
         with Image.open(png) as picture:
             assert picture.format == 'PNG' and min(picture.size) > 50
             assert picture.convert('RGB').getextrema() != ((0, 0), (0, 0), (0, 0))
-    activate(root, '^المشاريع$')
+    activate(root, '^المشروع$')
     activate(root, 'مشروع فيلا تجريبي')
     time.sleep(1)
     # The workspace remains open in the current app; Ctrl+S is the common shortcut.
     project = export(lambda: activate(root, 'تصدير المشروع'), 'project.json')
     saved = json.loads(project.read_text(encoding='utf-8-sig'))
     assert saved['format'] == 'structura-project' and len(saved['elements']) == 5
-    activate(root, '^الكميات$')
+    activate(root, '^دفتر الكميات الموحّد$')
     export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
-    activate(root, '^المشاريع$')
+    activate(root, '^المشروع$')
     activate(root, 'استيراد مشروع')
     path = filename_dialog(save=False)
     commit_name(path, project)
@@ -179,7 +179,7 @@ try:
     mouse.click(coords=(340, 230))
     time.sleep(.8)
     button(root, '^تصدير المذكرة الحسابية PDF$')
-    activate(root, '^المشاريع$')
+    activate(root, '^المشروع$')
     eventually(lambda: imported_visible(root), 'project persists after restart')
     print('PASS: project persists after restart and splash can be dismissed.', flush=True)
     activate(root, '^الإعدادات$')
