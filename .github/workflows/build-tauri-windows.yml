@@ -27,12 +27,13 @@ jobs:
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node desktop-tauri/build.mjs
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             desktop-tauri/src-tauri/target
           key: tauri-windows-x64-rust101-${{ hashFiles('desktop-tauri/src-tauri/Cargo.lock') }}
+        id: rust-cache
       - name: Build x64 EXE and NSIS setup
         working-directory: desktop-tauri
         run: |
@@ -42,6 +43,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustc --version
           npx --yes @tauri-apps/cli@2.13.1 build --ci --target x86_64-pc-windows-msvc --bundles nsis
+      - uses: actions/cache/save@v4
+        if: steps.rust-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop-tauri/src-tauri/target
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - name: Stage exact installer
         run: |
           New-Item -ItemType Directory -Path dist-tauri | Out-Null
@@ -74,7 +82,7 @@ jobs:
           Write-Host "CI Evergreen Runtime: $versions"
       - name: Silent install and app smoke check on Windows
         run: |
-          python -m pip install 'playwright>=1.52,<2' 'pywinauto==0.6.9' 'pymupdf>=1.26,<2' 'Pillow>=11,<13'
+          python -m pip install 'pywinauto==0.6.9' 'pymupdf>=1.26,<2' 'Pillow>=11,<13'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $p = Start-Process -FilePath (Resolve-Path dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe) -ArgumentList '/S','/D=C:\bs8110-tauri-test' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or -not (Test-Path C:\bs8110-tauri-test\bs8110-pro-tauri.exe)) { throw 'Installer failed' }

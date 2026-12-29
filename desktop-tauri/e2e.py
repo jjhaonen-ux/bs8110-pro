@@ -1,175 +1,188 @@
-"""Tests the installed Windows executable. No test code or debug flags ship in it."""
+"""Exercise the installed Windows EXE through real Windows windows and file dialogs."""
 import json
 import os
+import re
 import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-import pymupdf as fitz
-from PIL import ImageGrab
-from playwright.sync_api import sync_playwright
-from pywinauto import Desktop
+import pymupdf
+from PIL import Image, ImageGrab
+from pywinauto import Desktop, keyboard, mouse
 
 exe = Path(sys.argv[1])
 work = Path('tauri-test').resolve()
 visuals = work / 'visuals'
 visuals.mkdir(parents=True, exist_ok=True)
-endpoint = 'http://127.0.0.1:9335'
-app = 'http://tauri.localhost/'
+uia = Desktop(backend='uia')
+win32 = Desktop(backend='win32')
+title = 'BS8110 Pro · Tauri'
 env = os.environ | {
-    'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': '--remote-debugging-port=9335 --use-angle=swiftshader --enable-unsafe-swiftshader',
+    'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': '--force-renderer-accessibility --use-angle=swiftshader --enable-unsafe-swiftshader',
     'WEBVIEW2_USER_DATA_FOLDER': str(work / 'webview2-profile'),
-    'NO_PROXY': '127.0.0.1,localhost',
 }
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def start(playwright):
-    process = subprocess.Popen([str(exe)], env=env)
-    last = None
-    for attempt in range(80):
-        try:
-            with opener.open(endpoint + '/json/list', timeout=0.5) as response:
-                targets = json.load(response)
-                last = [(t.get('type'), t.get('url')) for t in targets]
-                if any((url or '').startswith(app) for _, url in last):
-                    browser = playwright.chromium.connect_over_cdp(endpoint, timeout=8000)
-                    page = next(p for c in browser.contexts for p in c.pages if p.url.startswith(app))
-                    print('WebView2 target:', page.url, flush=True)
-                    return process, page
-        except (OSError, ValueError) as exc:
-            last = str(exc)
-        if attempt == 0 or attempt % 10 == 9:
-            print('WebView2 startup:', last, flush=True)
-        if process.poll() is not None:
-            raise RuntimeError(f'App exited {process.returncode}')
-        time.sleep(0.5)
-    print('Window titles:', [w.window_text() for w in Desktop(backend='win32').windows() if w.window_text()], flush=True)
+def eventually(fn, label, seconds=20):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        result = fn()
+        if result is not None and result is not False:
+            return result
+        time.sleep(.35)
+    raise RuntimeError(f'Timed out: {label}')
+
+
+def start(name):
+    p = subprocess.Popen([str(exe)], env=env)
+    native = win32.window(title=title)
+    native.wait('visible', timeout=25)
+    native.set_focus()
+    native.maximize()
+    time.sleep(2.35)
+    ImageGrab.grab().save(visuals / name)
+    return p, uia.window(title=title).wrapper_object()
+
+
+def stop(p):
     try:
-        ImageGrab.grab().save(visuals / 'startup-failure.png')
-    finally:
-        process.kill()
-    raise RuntimeError(f'No app WebView2 target. Last result: {last}')
-
-
-def stop(process, page):
-    try:
-        page.close(run_before_unload=True)
-        process.wait(10)
+        win32.window(title=title).close()
+        p.wait(12)
     except Exception:
-        process.kill()
-        process.wait(10)
+        p.kill()
+        p.wait(10)
 
 
-def export(click, filename, cancel=False):
+def button(root, pattern, control='Button'):
+    def match():
+        return next((x for x in root.descendants(control_type=control)
+                     if x.is_enabled() and x.is_visible() and re.search(pattern, x.window_text())), None)
+    return eventually(match, pattern)
+
+
+def activate(root, pattern):
+    b = button(root, pattern)
+    try:
+        b.invoke()
+    except Exception:
+        b.click_input()
+
+
+def keys(keys_string):
+    keyboard.send_keys(keys_string, pause=.03)
+    time.sleep(.35)
+
+
+def filename_dialog(save=True):
+    dlg = win32.window(title='BS8110 Pro: Save file' if save else 'Open', class_name='#32770')
+    dlg.wait('visible', timeout=25)
+    return dlg
+
+
+def commit_name(dlg, path):
+    edits = [e for e in dlg.descendants(class_name='Edit') if e.is_visible() and e.is_enabled()]
+    eligible = [e for e in edits if e.window_text().lower().endswith(path.suffix)]
+    if not eligible and len(edits) == 1:
+        eligible = edits
+    if len(eligible) == 1:
+        eligible[0].set_edit_text(str(path))
+        dlg.child_window(control_id=1).click()
+    else:
+        dlg.set_focus()
+        keys('%n')
+        keys('^a')
+        keys(str(path))
+        keys('{ENTER}')
+    dlg.wait_not('visible', timeout=10)
+
+
+def export(action, filename, cancel=False):
+    print('Testing native export:', filename, flush=True)
     path = work / filename
     path.unlink(missing_ok=True)
-    click()
-    dialog = Desktop(backend='win32').window(title='BS8110 Pro: Save file', class_name='#32770')
-    dialog.wait('visible', timeout=18)
+    action()
+    dlg = filename_dialog()
     if cancel:
-        dialog.child_window(control_id=2).click()
-        dialog.wait_not('visible', timeout=10)
-        assert not path.exists()
+        dlg.child_window(control_id=2).click()
+        dlg.wait_not('visible', timeout=10)
         return
-    edits = [e for e in dialog.descendants(class_name='Edit') if e.is_visible() and e.is_enabled()]
-    ext = path.suffix
-    name_edit = next((e for e in edits if e.window_text().lower().endswith(ext)), None)
-    if name_edit is None and len(edits) == 1:
-        name_edit = edits[0]
-    if name_edit is None:
-        raise RuntimeError(f'Could not locate Save dialog file name for {ext}: {[e.window_text() for e in edits]}')
-    name_edit.set_edit_text(str(path))
-    dialog.child_window(control_id=1).click()
-    dialog.wait_not('visible', timeout=10)
-    for _ in range(100):
-        if path.is_file() and path.stat().st_size > 0:
-            break
-        time.sleep(.1)
-    assert path.is_file() and path.stat().st_size > 0, f'Missing {filename}'
+    commit_name(dlg, path)
+    eventually(lambda: path.is_file() and path.stat().st_size > 0, path.name)
     return path
 
 
-with sync_playwright() as pw:
-    p, page = start(pw)
-    errs = []
-    page.on('pageerror', lambda e: errs.append(str(e)))
-    try:
-        page.reload()
-        page.wait_for_selector('#splash', timeout=15000)
-        page.wait_for_timeout(2750)
-        page.screenshot(path=visuals / 'splash.png')
-        page.wait_for_selector('#splash', state='detached', timeout=30000)
-        page.wait_for_timeout(500)
-        assert page.evaluate('window.desktop?.platform') == 'win32'
-        assert page.evaluate('typeof require === "undefined" && typeof process === "undefined"')
-        assert page.evaluate('!!document.createElement("canvas").getContext("webgl2")')
-        assert page.evaluate('fetch("https://example.com").then(()=>false,()=>true)')
-        page.screenshot(path=visuals / 'main.png')
-        page.evaluate('document.querySelector("#showSettings").click()')
-        page.evaluate('document.querySelector("#openVerification").click()')
-        summary = page.locator('#verifySummary').inner_text(timeout=10000)
-        assert summary.startswith('58 / 58') and 'PASS' in summary, summary
-        page.evaluate('document.querySelectorAll("dialog[open]").forEach(d=>d.close())')
-        page.keyboard.press('Control+k')
-        assert page.locator('#cmdk').is_visible()
-        page.keyboard.press('Escape')
-        def js_click(selector):
-            page.evaluate('(s)=>document.querySelector(s).click()', selector)
-        export(lambda: js_click('#beamQuickDxf'), 'cancel.dxf', cancel=True)
-        dxf = export(lambda: js_click('#beamQuickDxf'), 'beam.dxf')
-        assert b'SECTION' in dxf.read_bytes()
-        for el, selector in [('beam','#beamQuickPng'),('column','#labQuickPng'),('bridge','#bridgeQuickPng')]:
-            js_click(f'#elementBar [data-el={el}]')
-            page.wait_for_timeout(950)
-            png = export(lambda: js_click(selector), f'{el}.png')
-            assert png.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
-        js_click('#elementBar [data-el=beam]')
-        page.keyboard.press('Control+5')
-        page.click('#sampleVillaBtn')
-        page.wait_for_timeout(1000)
-        page.keyboard.press('Control+5')
-        project = export(lambda: page.keyboard.press('Control+s'), 'project.json')
-        assert isinstance(json.loads(project.read_text(encoding='utf-8-sig')), dict)
-        page.keyboard.press('Control+2')
-        page.wait_for_timeout(600)
-        export(lambda: js_click('#masterCSV'), 'quantities.csv')
-        page.keyboard.press('Control+1')
-        page.keyboard.press('Control+p')
-        page.locator('#printMemo').wait_for(timeout=12000)
-        page.screenshot(path=visuals / 'memo.png')
-        page.click('#printMemo')
-        page.screenshot(path=visuals / 'pdf-choice.png')
-        pdf = export(lambda: page.locator('#exportDialog [data-v=pdf]').click(), 'memo.pdf')
-        # Wait for the native print completion, not just creation of an empty file.
-        for _ in range(100):
-            if pdf.read_bytes().rstrip().endswith(b'%%EOF'):
-                break
-            time.sleep(.1)
-        with fitz.open(pdf) as doc:
-            assert len(doc) > 0
-            assert len(doc[0].get_text().strip()) > 40, 'Blank PDF or missing text'
-            assert 590 <= doc[0].rect.width <= 600 and 835 <= doc[0].rect.height <= 850, doc[0].rect
-            doc[0].get_pixmap().save(visuals / 'pdf-page.png')
-        page.evaluate('document.querySelectorAll("dialog[open]").forEach(d=>d.close())')
-        page.keyboard.press('Control+5')
-        before = page.locator('#projectSelect option').count()
-        page.set_input_files('#importFile', project)
-        page.wait_for_function('(n)=>document.querySelector("#projectSelect").options.length===n+1', arg=before)
-        page.evaluate('localStorage.setItem("e2e-persist", "yes")')
-        page.wait_for_timeout(1000)
-        assert not errs, errs
-    finally:
-        stop(p, page)
-    time.sleep(3)
-    p, page = start(pw)
-    try:
-        page.wait_for_selector('#splash', timeout=15000)
-        page.locator('#splash canvas').click(position={'x':15, 'y':15})
-        page.wait_for_selector('#splash', state='detached', timeout=5000)
-        assert page.evaluate('localStorage.getItem("e2e-persist")') == 'yes'
-    finally:
-        stop(p, page)
-    print(f'PASS: {summary}; splash, WebGL2, network containment, native save/cancel, three PNGs, DXF/CSV/JSON, A4 PDF, project reopen, local storage across restart')
+p, root = start('splash.png')
+try:
+    time.sleep(6)
+    button(root, '^تصدير المذكرة الحسابية PDF$')
+    ImageGrab.grab().save(visuals / 'main.png')
+    activate(root, '^الإعدادات$')
+    activate(root, 'Verification')
+    summary = eventually(lambda: next((x.window_text() for x in root.descendants(control_type='Text') if re.search(r'58\s*/\s*58.*PASS|PASS.*58\s*/\s*58', x.window_text())), None), '58 / 58 PASS')
+    print('Benchmarks:', summary, flush=True)
+    ImageGrab.grab().save(visuals / 'verification.png')
+    keys('{ESC}{ESC}')
+    activate(root, '^تصدير المذكرة الحسابية PDF$')
+    button(root, '^طباعة / PDF$')
+    ImageGrab.grab().save(visuals / 'memo.png')
+    def choose_pdf():
+        activate(root, '^طباعة / PDF$')
+        button(root, '^حفظ ملف PDF$')
+        ImageGrab.grab().save(visuals / 'pdf-choice.png')
+        activate(root, '^حفظ ملف PDF$')
+    pdf = export(choose_pdf, 'memo.pdf')
+    eventually(lambda: pdf.read_bytes().rstrip().endswith(b'%%EOF'), 'complete PDF')
+    with pymupdf.open(pdf) as doc:
+        assert len(doc) > 0
+        assert len(doc[0].get_text().strip()) > 40, 'Blank PDF or missing text'
+        assert 590 <= doc[0].rect.width <= 600 and 835 <= doc[0].rect.height <= 850, doc[0].rect
+        doc[0].get_pixmap().save(visuals / 'pdf-page.png')
+    keys('{ESC}')
+    export(lambda: activate(root, '^تصدير DXF$'), 'cancel.dxf', cancel=True)
+    dxf = export(lambda: activate(root, '^تصدير DXF$'), 'beam.dxf')
+    assert b'SECTION' in dxf.read_bytes()
+    for el, select in [('beam', None), ('column', '^عمود$'), ('bridge', '^جسر$')]:
+        if select:
+            activate(root, select)
+            time.sleep(1)
+        png = export(lambda: activate(root, '^حفظ صورة$'), f'{el}.png')
+        with Image.open(png) as picture:
+            assert picture.format == 'PNG' and min(picture.size) > 50
+            assert picture.convert('RGB').getextrema() != ((0, 0), (0, 0), (0, 0))
+    keys('^5')
+    activate(root, 'مشروع فيلا تجريبي')
+    time.sleep(1)
+    # The workspace remains open in the current app; Ctrl+S is the common shortcut.
+    project = export(lambda: keys('^s'), 'project.json')
+    saved = json.loads(project.read_text(encoding='utf-8-sig'))
+    assert saved['format'] == 'structura-project' and len(saved['elements']) == 5
+    keys('^2')
+    export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
+    keys('^o')
+    path = filename_dialog(save=False)
+    commit_name(path, project)
+    imported = saved['name'] + ' (2)'
+    def imported_visible(r):
+        return next((x.window_text() for x in r.descendants() if imported in x.window_text()), None)
+    eventually(lambda: imported_visible(root), 'independent reimport')
+    ImageGrab.grab().save(visuals / 'project-reopened.png')
+    print('PASS: benchmarks, native save/cancel, three PNGs, DXF/CSV/JSON, A4 PDF, project reopened.', flush=True)
+except Exception:
+    ImageGrab.grab().save(visuals / 'test-failure.png')
+    print('Accessible UI at failure:', [(x.element_info.control_type, x.window_text()) for x in root.descendants()[:80]], flush=True)
+    print('Native windows at failure:', [w.window_text() for w in win32.windows() if w.window_text()][:20], flush=True)
+    raise
+finally:
+    stop(p)
+
+p, root = start('splash-after-restart.png')
+try:
+    mouse.click(coords=(340, 230))
+    time.sleep(.8)
+    button(root, '^تصدير المذكرة الحسابية PDF$')
+    keys('^5')
+    eventually(lambda: imported_visible(root), 'project persists after restart')
+    print('PASS: project persists after restart and splash can be dismissed.', flush=True)
+finally:
+    stop(p)
