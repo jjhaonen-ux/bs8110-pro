@@ -64,9 +64,9 @@ def button(root, pattern, control='Button'):
 def activate(root, pattern):
     b = button(root, pattern)
     try:
-        b.invoke()
-    except Exception:
         b.click_input()
+    except Exception:
+        b.invoke()
 
 
 def keys(keys_string):
@@ -122,7 +122,10 @@ try:
     summary = eventually(lambda: next((x.window_text() for x in root.descendants(control_type='Text') if re.search(r'58\s*/\s*58.*PASS|PASS.*58\s*/\s*58', x.window_text())), None), '58 / 58 PASS')
     print('Benchmarks:', summary, flush=True)
     ImageGrab.grab().save(visuals / 'verification.png')
-    keys('{ESC}{ESC}')
+    verify = button(root, '^التحقق الهندسي$', 'Window')
+    activate(verify, '^إغلاق$')
+    settings = button(root, '^إعدادات المهندس والتقارير$', 'Window')
+    activate(settings, '^إغلاق$')
     activate(root, '^تصدير المذكرة الحسابية PDF$')
     button(root, '^طباعة / PDF$')
     ImageGrab.grab().save(visuals / 'memo.png')
@@ -138,7 +141,8 @@ try:
         assert len(doc[0].get_text().strip()) > 40, 'Blank PDF or missing text'
         assert 590 <= doc[0].rect.width <= 600 and 835 <= doc[0].rect.height <= 850, doc[0].rect
         doc[0].get_pixmap().save(visuals / 'pdf-page.png')
-    keys('{ESC}')
+    memo = button(root, 'المذكرة الحسابية', 'Window')
+    activate(memo, '^إغلاق$')
     export(lambda: activate(root, '^تصدير DXF$'), 'cancel.dxf', cancel=True)
     dxf = export(lambda: activate(root, '^تصدير DXF$'), 'beam.dxf')
     assert b'SECTION' in dxf.read_bytes()

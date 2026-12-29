@@ -59,6 +59,11 @@ jobs:
           $hash = (Get-FileHash dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  BS8110-Pro-Tauri-Setup-1.0.0.exe" | Set-Content -Encoding ascii dist-tauri/SHA256SUMS.txt
           if ($exe[0].Length -gt 18000000) { throw 'Installer exceeds attachment transfer budget' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tauri-setup-candidate-not-fully-tested
+          path: dist-tauri/*
+          if-no-files-found: error
       - name: Provision the runner's WebView2 dependency if absent
         run: |
           $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
