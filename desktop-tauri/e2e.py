@@ -176,7 +176,10 @@ try:
     qty = button(root, '^حاسبة الكميات$', 'Window')
     activate(qty, '^إغلاق$')
     activate(root, '^المشروع$')
-    activate(root, 'استيراد مشروع')
+    # Give the web view real focus, then use the app's Ctrl+O shortcut.
+    # The import button may be below the scroll viewport on the CI screen.
+    mouse.click(coords=(630, 98))
+    keys('^o')
     print('Opening exported JSON from the Windows file picker.', flush=True)
     path = filename_dialog(save=False)
     commit_name(path, project)
