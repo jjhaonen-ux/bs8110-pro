@@ -9,3 +9,9 @@ dist/
 *.idsig
 desktop/app/index.html
 release-win/
+/desktop-tauri/staged/
+/desktop-tauri/src-tauri/target/
+/desktop-tauri/src-tauri/licenses/
+/desktop-tauri/__pycache__/
+/dist-tauri/
+/tauri-test/

@@ -1,0 +1,71 @@
+name: Build Tauri for Windows
+on:
+  push:
+    branches: ['tauri-windows']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Engineering and offline gates
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node desktop-tauri/build.mjs
+      - name: Build x64 EXE and NSIS setup
+        working-directory: desktop-tauri
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup override set 1.101.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustc --version
+          npx --yes @tauri-apps/cli@2.13.1 build --ci --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Stage exact installer
+        run: |
+          New-Item -ItemType Directory -Path dist-tauri | Out-Null
+          $exe = @(Get-ChildItem desktop-tauri/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe)
+          if ($exe.Count -ne 1) { throw 'Expected exactly one setup executable' }
+          Copy-Item -LiteralPath $exe[0].FullName dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe
+          $hash = (Get-FileHash dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  BS8110-Pro-Tauri-Setup-1.0.0.exe" | Set-Content -Encoding ascii dist-tauri/SHA256SUMS.txt
+          if ($exe[0].Length -gt 18000000) { throw 'Installer exceeds attachment transfer budget' }
+      - name: Offline-mode installer and smoke check on Windows
+        run: |
+          python -m pip install 'playwright>=1.52,<2' 'pywinauto==0.6.9' 'pymupdf>=1.26,<2'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath (Resolve-Path dist-tauri/BS8110-Pro-Tauri-Setup-1.0.0.exe) -ArgumentList '/S','/D=C:\bs8110-tauri-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path C:\bs8110-tauri-test\bs8110-pro-tauri.exe)) { throw 'Installer failed' }
+          python desktop-tauri/e2e.py 'C:\bs8110-tauri-test\bs8110-pro-tauri.exe'
+      - name: Uninstall
+        run: |
+          $p = Start-Process -FilePath 'C:\bs8110-tauri-test\uninstall.exe' -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Uninstall failed' }
+          foreach ($i in 1..20) { if (-not (Test-Path 'C:\bs8110-tauri-test\bs8110-pro-tauri.exe')) { exit 0 }; Start-Sleep 1 }
+          throw 'Uninstall left application executable'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tauri-test-evidence
+          path: tauri-test/visuals
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tauri-windows-setup
+          path: dist-tauri/*
+          if-no-files-found: error

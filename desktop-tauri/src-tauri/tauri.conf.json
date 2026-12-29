@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "BS8110 Pro Tauri",
+  "version": "1.0.0",
+  "identifier": "com.bs8110.structuralpro.tauri",
+  "build": {"frontendDist": "../staged"},
+  "app": {"windows": [], "security": {"capabilities": []}},
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": ["licenses/"],
+    "windows": {"webviewInstallMode": {"type": "skip"}, "nsis": {"installMode": "currentUser"}}
+  }
+}

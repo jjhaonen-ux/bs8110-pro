@@ -1,0 +1,23 @@
+[package]
+name = "bs8110-pro-tauri"
+version = "1.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "=2.8.1"
+
+[dependencies]
+tauri = "=2.13.1"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-single-instance = "=2.5.5"
+tauri-plugin-window-state = "=2.5.1"
+percent-encoding = "2.3"
+tokio = { version = "1", features = ["sync", "fs"] }
+webview2-com = "=0.39.1"
+windows-core = "0.62"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = "s"
+strip = true

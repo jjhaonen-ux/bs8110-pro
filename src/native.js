@@ -27,6 +27,7 @@ function chooser(name){
 }
 /** Browser: normal download. Android: save through the system file picker, or share. */
 export async function saveFile(blob,name){
+ if(window.desktop?.saveFile)return window.desktop.saveFile(blob,name);
  if(!isNative()){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
  const safe=name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_');
  try{
