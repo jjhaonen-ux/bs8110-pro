@@ -11,6 +11,7 @@ from pathlib import Path
 import pymupdf
 from PIL import Image, ImageGrab
 from pywinauto import Desktop, keyboard, mouse
+from pywinauto.timings import TimeoutError as UIATimeout
 
 exe = Path(sys.argv[1])
 work = Path('tauri-test').resolve()
@@ -100,7 +101,13 @@ def commit_name(dlg, path):
         keys('^a')
         keys(str(path))
         keys('{ENTER}')
-    dlg.wait_not('visible', timeout=10)
+    try:
+        dlg.wait_not('visible', timeout=2)
+    except UIATimeout:
+        # Shell dialogs can discard the first synthetic click while still populating.
+        if dlg.exists(timeout=.5) and dlg.is_visible():
+            dlg.child_window(control_id=1).click_input()
+        dlg.wait_not('visible', timeout=10)
 
 
 def export(action, filename, cancel=False):
@@ -163,9 +170,12 @@ try:
     saved = json.loads(project.read_text(encoding='utf-8-sig'))
     assert saved['format'] == 'structura-project' and len(saved['elements']) == 5
     activate(root, '^دفتر الكميات الموحّد$')
-    export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
+    csv = export(lambda: activate(root, '^تصدير CSV$'), 'quantities.csv')
+    assert len(csv.read_text(encoding='utf-8-sig').splitlines()) > 2
+    print('Native CSV saved.', flush=True)
     activate(root, '^المشروع$')
     activate(root, 'استيراد مشروع')
+    print('Opening exported JSON from the Windows file picker.', flush=True)
     path = filename_dialog(save=False)
     commit_name(path, project)
     imported = saved['name'] + ' (2)'
@@ -190,6 +200,7 @@ try:
     activate(root, '^المشروع$')
     eventually(lambda: imported_visible(root), 'project persists after restart')
     print('PASS: project persists after restart and splash can be dismissed.', flush=True)
+    activate(root, '^التصميم$')
     activate(root, '^الإعدادات$')
     activate(root, 'Verification')
     summary = eventually(lambda: next((x.window_text() for x in root.descendants(control_type='Text') if re.search(r'58\s*/\s*58.*PASS|PASS.*58\s*/\s*58', x.window_text())), None), '58 / 58 PASS')

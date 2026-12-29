@@ -2,6 +2,14 @@ name: Build Tauri for Windows
 on:
   push:
     branches: ['tauri-windows']
+    paths:
+      - 'src/**'
+      - 'desktop/**'
+      - 'desktop-tauri/ui/**'
+      - 'desktop-tauri/src-tauri/**'
+      - 'desktop-tauri/build.mjs'
+      - 'package*.json'
+      - 'licenses/**'
 permissions:
   contents: read
 jobs:
